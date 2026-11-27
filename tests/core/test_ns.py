@@ -65,13 +65,7 @@ def test_expand_two_hosts_keeps_ipv4_before_ipv6_per_nameserver() -> None:
 
 
 def test_lookup_nameservers_nxdomain() -> None:
-    with (
-        patch(
-            "lupaxa.zone_transfer.ns._query",
-            side_effect=dns.resolver.NXDOMAIN(),
-        ),
-        pytest.raises(NameserverLookupError, match="does not exist"),
-    ):
+    with patch("lupaxa.zone_transfer.ns._query", side_effect=dns.resolver.NXDOMAIN()), pytest.raises(NameserverLookupError, match="does not exist"):
         lookup_nameservers("missing.example")
 
 
@@ -103,10 +97,7 @@ def test_expand_hostname_uses_every_a_and_aaaa() -> None:
 
 
 def test_expand_hostname_without_addresses() -> None:
-    with patch(
-        "lupaxa.zone_transfer.ns._query",
-        side_effect=dns.resolver.NoAnswer(),
-    ):
+    with patch("lupaxa.zone_transfer.ns._query", side_effect=dns.resolver.NoAnswer()):
         endpoints = expand_nameservers(["empty.example.net"])
     assert len(endpoints) == 1
     assert endpoints[0].address == ""
@@ -115,10 +106,7 @@ def test_expand_hostname_without_addresses() -> None:
 
 
 def test_expand_hostname_timeout_sets_resolve_error() -> None:
-    with patch(
-        "lupaxa.zone_transfer.ns._query",
-        side_effect=dns.resolver.Timeout(),
-    ):
+    with patch("lupaxa.zone_transfer.ns._query", side_effect=dns.resolver.Timeout()):
         endpoints = expand_nameservers(["slow.example.net"])
     assert len(endpoints) == 1
     assert endpoints[0].address == ""
@@ -126,10 +114,7 @@ def test_expand_hostname_timeout_sets_resolve_error() -> None:
 
 
 def test_expand_hostname_servfail_sets_resolve_error() -> None:
-    with patch(
-        "lupaxa.zone_transfer.ns._query",
-        side_effect=dns.resolver.NoNameservers(),
-    ):
+    with patch("lupaxa.zone_transfer.ns._query", side_effect=dns.resolver.NoNameservers()):
         endpoints = expand_nameservers(["fail.example.net"])
     assert len(endpoints) == 1
     assert endpoints[0].address == ""

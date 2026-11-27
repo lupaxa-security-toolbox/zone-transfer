@@ -7,13 +7,7 @@ import io
 import pytest
 from colored import Fore, Style
 
-from lupaxa.zone_transfer.style import (
-    color_name,
-    color_status,
-    color_title,
-    color_value,
-    use_color,
-)
+from lupaxa.zone_transfer.style import color_name, color_status, color_title, color_value, use_color
 
 
 def test_color_name_is_cyan() -> None:

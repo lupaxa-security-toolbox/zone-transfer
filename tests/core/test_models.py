@@ -2,13 +2,7 @@
 
 from __future__ import annotations
 
-from lupaxa.zone_transfer.models import (
-    DomainReport,
-    Endpoint,
-    NameServer,
-    TransferAttempt,
-    ZoneRecord,
-)
+from lupaxa.zone_transfer.models import DomainReport, Endpoint, NameServer, TransferAttempt, ZoneRecord
 
 
 def test_nameserver_and_endpoint() -> None:
@@ -25,12 +19,7 @@ def test_zone_record_fields() -> None:
 
 
 def test_domain_report_defaults() -> None:
-    attempt = TransferAttempt(
-        endpoint=Endpoint(nameserver="ns1.example.net", address="", family=""),
-        status="error",
-        reason="no A/AAAA records",
-        records=[],
-    )
+    attempt = TransferAttempt(endpoint=Endpoint(nameserver="ns1.example.net", address="", family=""), status="error", reason="no A/AAAA records", records=[])
     report = DomainReport(domain="example.com", error="", attempts=[attempt])
     assert report.attempts[0].records == []
     assert report.error == ""

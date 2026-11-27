@@ -11,12 +11,7 @@ ENDPOINT = Endpoint(nameserver="ns1.example.net", address="203.0.113.10", family
 
 
 def test_report_payload_uses_type_key() -> None:
-    record = ZoneRecord(
-        name="@",
-        rtype="SOA",
-        ttl=3600,
-        rdata="ns1.example.net. hostmaster. 1 1 1 1 1",
-    )
+    record = ZoneRecord(name="@", rtype="SOA", ttl=3600, rdata="ns1.example.net. hostmaster. 1 1 1 1 1")
     report = DomainReport(
         domain="example.com",
         error="",

@@ -9,13 +9,7 @@ import pytest
 
 from lupaxa.zone_transfer.api import inspect_domain, inspect_many
 from lupaxa.zone_transfer.exceptions import InvalidTargetError, NameserverLookupError
-from lupaxa.zone_transfer.models import (
-    Endpoint,
-    NameServer,
-    Progress,
-    TransferAttempt,
-    ZoneRecord,
-)
+from lupaxa.zone_transfer.models import Endpoint, NameServer, Progress, TransferAttempt, ZoneRecord
 
 
 def test_inspect_domain_empty_raises() -> None:
@@ -34,10 +28,7 @@ def test_inspect_domain_whitespace_nameserver_list_raises() -> None:
 
 
 def test_inspect_domain_discovery_error() -> None:
-    with patch(
-        "lupaxa.zone_transfer.api.lookup_nameservers",
-        side_effect=NameserverLookupError("Domain 'example.com' does not exist."),
-    ):
+    with patch("lupaxa.zone_transfer.api.lookup_nameservers", side_effect=NameserverLookupError("Domain 'example.com' does not exist.")):
         report = inspect_domain("example.com")
     assert report.domain == "example.com"
     assert "does not exist" in report.error
@@ -48,10 +39,7 @@ def test_inspect_domain_uses_supplied_nameservers() -> None:
     endpoint = Endpoint(nameserver="203.0.113.10", address="203.0.113.10", family="IPv4")
     attempt = TransferAttempt(endpoint=endpoint, status="refused", reason="REFUSED", records=[])
     with (
-        patch(
-            "lupaxa.zone_transfer.api.expand_nameservers",
-            return_value=[endpoint],
-        ) as expand,
+        patch("lupaxa.zone_transfer.api.expand_nameservers", return_value=[endpoint]) as expand,
         patch("lupaxa.zone_transfer.api.transfer_zone", return_value=attempt) as xfr,
         patch("lupaxa.zone_transfer.api.lookup_nameservers") as lookup,
     ):
@@ -64,10 +52,7 @@ def test_inspect_domain_uses_supplied_nameservers() -> None:
 
 def test_inspect_domain_unresolved_host_is_error_row() -> None:
     endpoint = Endpoint(nameserver="empty.example.net", address="", family="")
-    with (
-        patch("lupaxa.zone_transfer.api.expand_nameservers", return_value=[endpoint]),
-        patch("lupaxa.zone_transfer.api.transfer_zone") as xfr,
-    ):
+    with patch("lupaxa.zone_transfer.api.expand_nameservers", return_value=[endpoint]), patch("lupaxa.zone_transfer.api.transfer_zone") as xfr:
         report = inspect_domain("example.com", nameservers=["empty.example.net"])
     xfr.assert_not_called()
     assert report.attempts[0].status == "error"
@@ -75,16 +60,8 @@ def test_inspect_domain_unresolved_host_is_error_row() -> None:
 
 
 def test_inspect_domain_uses_resolve_error_for_empty_address() -> None:
-    endpoint = Endpoint(
-        nameserver="ns1.example.net",
-        address="",
-        family="",
-        resolve_error="DNS query timeout occurred.",
-    )
-    with (
-        patch("lupaxa.zone_transfer.api.expand_nameservers", return_value=[endpoint]),
-        patch("lupaxa.zone_transfer.api.transfer_zone") as xfr,
-    ):
+    endpoint = Endpoint(nameserver="ns1.example.net", address="", family="", resolve_error="DNS query timeout occurred.")
+    with patch("lupaxa.zone_transfer.api.expand_nameservers", return_value=[endpoint]), patch("lupaxa.zone_transfer.api.transfer_zone") as xfr:
         report = inspect_domain("example.com", nameservers=["ns1.example.net"])
     xfr.assert_not_called()
     assert "timeout" in report.attempts[0].reason.lower()
@@ -100,10 +77,7 @@ def test_inspect_domain_query_timeout_is_not_no_records() -> None:
 
 
 def test_inspect_domain_query_servfail_is_not_no_records() -> None:
-    with patch(
-        "lupaxa.zone_transfer.ns._query",
-        side_effect=dns.resolver.NoNameservers(),
-    ):
+    with patch("lupaxa.zone_transfer.ns._query", side_effect=dns.resolver.NoNameservers()):
         report = inspect_domain("example.com", nameservers=["ns1.example.net"])
     assert report.attempts[0].status == "error"
     assert "fail" in report.attempts[0].reason.lower()
@@ -117,10 +91,7 @@ def test_inspect_domain_query_no_answer_is_no_records() -> None:
 
 
 def test_inspect_domain_no_endpoints_sets_error() -> None:
-    with (
-        patch("lupaxa.zone_transfer.api.expand_nameservers", return_value=[]),
-        patch("lupaxa.zone_transfer.api.transfer_zone") as xfr,
-    ):
+    with patch("lupaxa.zone_transfer.api.expand_nameservers", return_value=[]), patch("lupaxa.zone_transfer.api.transfer_zone") as xfr:
         report = inspect_domain("example.com", nameservers=["203.0.113.10"])
     xfr.assert_not_called()
     assert report.error == "no usable nameserver endpoints"
@@ -129,18 +100,10 @@ def test_inspect_domain_no_endpoints_sets_error() -> None:
 
 def test_inspect_many_preserves_order() -> None:
     first = Endpoint(nameserver="203.0.113.10", address="203.0.113.10", family="IPv4")
-    record = ZoneRecord(
-        name="@",
-        rtype="SOA",
-        ttl=3600,
-        rdata="ns1.example.net. hostmaster. 1 1 1 1 1",
-    )
+    record = ZoneRecord(name="@", rtype="SOA", ttl=3600, rdata="ns1.example.net. hostmaster. 1 1 1 1 1")
     allowed = TransferAttempt(endpoint=first, status="allowed", reason="", records=[record])
     with (
-        patch(
-            "lupaxa.zone_transfer.api.lookup_nameservers",
-            return_value=[NameServer(name="ns1.example.net")],
-        ),
+        patch("lupaxa.zone_transfer.api.lookup_nameservers", return_value=[NameServer(name="ns1.example.net")]),
         patch("lupaxa.zone_transfer.api.expand_nameservers", return_value=[first]),
         patch("lupaxa.zone_transfer.api.transfer_zone", return_value=allowed),
     ):
@@ -162,11 +125,7 @@ def test_inspect_domain_emits_progress() -> None:
         patch("lupaxa.zone_transfer.api.transfer_zone", return_value=attempt),
         patch("lupaxa.zone_transfer.api.lookup_nameservers") as lookup,
     ):
-        inspect_domain(
-            "example.com",
-            nameservers=["203.0.113.10"],
-            on_progress=events.append,
-        )
+        inspect_domain("example.com", nameservers=["203.0.113.10"], on_progress=events.append)
     lookup.assert_not_called()
     assert [event.phase for event in events] == ["resolve", "try"]
     assert events[0].domain == "example.com"
@@ -181,10 +140,7 @@ def test_inspect_domain_emits_lookup_progress() -> None:
     attempt = TransferAttempt(endpoint=endpoint, status="refused", reason="REFUSED", records=[])
     events: list[Progress] = []
     with (
-        patch(
-            "lupaxa.zone_transfer.api.lookup_nameservers",
-            return_value=[NameServer(name="ns1.example.net")],
-        ),
+        patch("lupaxa.zone_transfer.api.lookup_nameservers", return_value=[NameServer(name="ns1.example.net")]),
         patch("lupaxa.zone_transfer.api.expand_nameservers", return_value=[endpoint]),
         patch("lupaxa.zone_transfer.api.transfer_zone", return_value=attempt),
     ):
@@ -198,15 +154,8 @@ def test_inspect_many_forwards_progress() -> None:
     first = Endpoint(nameserver="203.0.113.10", address="203.0.113.10", family="IPv4")
     attempt = TransferAttempt(endpoint=first, status="refused", reason="REFUSED", records=[])
     events: list[Progress] = []
-    with (
-        patch("lupaxa.zone_transfer.api.expand_nameservers", return_value=[first]),
-        patch("lupaxa.zone_transfer.api.transfer_zone", return_value=attempt),
-    ):
-        inspect_many(
-            ["one.example", "two.example"],
-            nameservers=["203.0.113.10"],
-            on_progress=events.append,
-        )
+    with patch("lupaxa.zone_transfer.api.expand_nameservers", return_value=[first]), patch("lupaxa.zone_transfer.api.transfer_zone", return_value=attempt):
+        inspect_many(["one.example", "two.example"], nameservers=["203.0.113.10"], on_progress=events.append)
     domains = {event.domain for event in events}
     assert domains == {"one.example", "two.example"}
     assert any(event.phase == "try" for event in events)

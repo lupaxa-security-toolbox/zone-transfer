@@ -28,14 +28,7 @@ def _records_from_zone(zone: object) -> list[ZoneRecord]:
             rtype = dns.rdatatype.to_text(rdataset.rdtype)
             ttl = int(rdataset.ttl)
             for rdata in rdataset:
-                records.append(
-                    ZoneRecord(
-                        name=owner,
-                        rtype=rtype,
-                        ttl=ttl,
-                        rdata=rdata.to_text(),
-                    )
-                )
+                records.append(ZoneRecord(name=owner, rtype=rtype, ttl=ttl, rdata=rdata.to_text()))
     return records
 
 
@@ -47,21 +40,11 @@ def _classify(exc: BaseException) -> tuple[str, str]:
     return ("error", str(exc) or type(exc).__name__)
 
 
-def transfer_zone(
-    domain: str,
-    endpoint: Endpoint,
-    *,
-    timeout: float = DEFAULT_TIMEOUT,
-) -> TransferAttempt:
+def transfer_zone(domain: str, endpoint: Endpoint, *, timeout: float = DEFAULT_TIMEOUT) -> TransferAttempt:
     """Run one TCP AXFR against ``endpoint.address``."""
     try:
         zone = _from_xfr(domain, endpoint.address, timeout)
     except Exception as exc:
         status, reason = _classify(exc)
         return TransferAttempt(endpoint=endpoint, status=status, reason=reason, records=[])
-    return TransferAttempt(
-        endpoint=endpoint,
-        status="allowed",
-        reason="",
-        records=_records_from_zone(zone),
-    )
+    return TransferAttempt(endpoint=endpoint, status="allowed", reason="", records=_records_from_zone(zone))

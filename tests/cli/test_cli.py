@@ -6,13 +6,7 @@ import json
 from unittest.mock import patch
 
 from lupaxa.zone_transfer.cli import main
-from lupaxa.zone_transfer.models import (
-    DomainReport,
-    Endpoint,
-    Progress,
-    TransferAttempt,
-    ZoneRecord,
-)
+from lupaxa.zone_transfer.models import DomainReport, Endpoint, Progress, TransferAttempt, ZoneRecord
 from lupaxa.zone_transfer.version import get_version
 
 ENDPOINT = Endpoint(nameserver="ns1.example.net", address="203.0.113.10", family="IPv4")
@@ -29,12 +23,7 @@ def _refused() -> DomainReport:
 
 
 def _allowed() -> DomainReport:
-    record = ZoneRecord(
-        name="@",
-        rtype="SOA",
-        ttl=3600,
-        rdata="ns1.example.net. hostmaster. 1 1 1 1 1",
-    )
+    record = ZoneRecord(name="@", rtype="SOA", ttl=3600, rdata="ns1.example.net. hostmaster. 1 1 1 1 1")
     return DomainReport(
         domain="example.com",
         error="",
@@ -127,10 +116,7 @@ def test_no_color_flag_disables_table_colour(capsys, monkeypatch) -> None:  # ty
 
 
 def test_multi_domain_passes_all_names() -> None:
-    with patch(
-        "lupaxa.zone_transfer.cli.inspect_many",
-        return_value=[_refused(), _refused()],
-    ) as mocked:
+    with patch("lupaxa.zone_transfer.cli.inspect_many", return_value=[_refused(), _refused()]) as mocked:
         assert main(["example.com", "example.org", "--nameserver", "203.0.113.10"]) == 0
     mocked.assert_called_once()
     args, kwargs = mocked.call_args
@@ -144,21 +130,10 @@ def test_cli_progress_writes_stderr_not_stdout(capsys) -> None:  # type: ignore[
         del domains
         callback = kwargs.get("on_progress")
         assert callback is not None
-        callback(
-            Progress(
-                domain="example.com",
-                phase="try",
-                message="Trying ns1.example.net (203.0.113.10) [1/1]...",
-                current=1,
-                total=1,
-            )
-        )
+        callback(Progress(domain="example.com", phase="try", message="Trying ns1.example.net (203.0.113.10) [1/1]...", current=1, total=1))
         return [_refused()]
 
-    with (
-        patch("lupaxa.zone_transfer.cli.inspect_many", side_effect=fake_inspect),
-        patch("sys.stderr.isatty", return_value=True),
-    ):
+    with patch("lupaxa.zone_transfer.cli.inspect_many", side_effect=fake_inspect), patch("sys.stderr.isatty", return_value=True):
         assert main(["example.com", "--format", "json"]) == 0
     captured = capsys.readouterr()
     assert "Trying ns1.example.net" not in captured.out

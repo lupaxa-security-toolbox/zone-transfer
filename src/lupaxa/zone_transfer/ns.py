@@ -94,14 +94,7 @@ def expand_nameservers(values: list[str], *, timeout: float = 10.0) -> list[Endp
         ipv4, error_v4 = _addresses_for(value, "A", timeout)
         ipv6, error_v6 = _addresses_for(value, "AAAA", timeout)
         if not ipv4 and not ipv6:
-            endpoints.append(
-                Endpoint(
-                    nameserver=value,
-                    address="",
-                    family="",
-                    resolve_error=error_v4 or error_v6,
-                )
-            )
+            endpoints.append(Endpoint(nameserver=value, address="", family="", resolve_error=error_v4 or error_v6))
             continue
         for address in ipv4:
             endpoints.append(Endpoint(nameserver=value, address=address, family="IPv4"))

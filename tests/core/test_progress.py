@@ -25,13 +25,7 @@ class _FakeStream:
 
 
 def test_progress_message_fields() -> None:
-    event = Progress(
-        domain="example.com",
-        phase="try",
-        message="Trying ns1.example.net (203.0.113.10) [1/2]...",
-        current=1,
-        total=2,
-    )
+    event = Progress(domain="example.com", phase="try", message="Trying ns1.example.net (203.0.113.10) [1/2]...", current=1, total=2)
     assert event.phase == "try"
     assert event.current == 1
     assert event.total == 2

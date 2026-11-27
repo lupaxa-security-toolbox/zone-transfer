@@ -94,9 +94,7 @@ def _zone_table(attempt: TransferAttempt, *, color: bool) -> PrettyTable:
     ]
     host = attempt.endpoint.nameserver
     address = attempt.endpoint.address
-    table.title = (
-        color_title(f"{host} ({address})") if color else f"Results for: {host} ({address})"
-    )
+    table.title = color_title(f"{host} ({address})") if color else f"Results for: {host} ({address})"
     for record in attempt.records:
         table.add_row(
             [

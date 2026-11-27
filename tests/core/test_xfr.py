@@ -31,10 +31,7 @@ def _zone_with_record() -> MagicMock:
 
 
 def test_transfer_allowed_includes_type_and_ttl() -> None:
-    with (
-        patch("lupaxa.zone_transfer.xfr._from_xfr", return_value=_zone_with_record()),
-        patch("lupaxa.zone_transfer.xfr.dns.rdatatype.to_text", return_value="A"),
-    ):
+    with patch("lupaxa.zone_transfer.xfr._from_xfr", return_value=_zone_with_record()), patch("lupaxa.zone_transfer.xfr.dns.rdatatype.to_text", return_value="A"):
         attempt = transfer_zone("example.com", ENDPOINT, timeout=10.0)
     assert attempt.status == "allowed"
     assert attempt.reason == ""
@@ -45,30 +42,21 @@ def test_transfer_allowed_includes_type_and_ttl() -> None:
 
 
 def test_transfer_form_error_is_refused() -> None:
-    with patch(
-        "lupaxa.zone_transfer.xfr._from_xfr",
-        side_effect=dns.exception.FormError(),
-    ):
+    with patch("lupaxa.zone_transfer.xfr._from_xfr", side_effect=dns.exception.FormError()):
         attempt = transfer_zone("example.com", ENDPOINT)
     assert attempt.status == "refused"
     assert attempt.records == []
 
 
 def test_transfer_error_is_refused() -> None:
-    with patch(
-        "lupaxa.zone_transfer.xfr._from_xfr",
-        side_effect=dns.xfr.TransferError(dns.rcode.REFUSED),
-    ):
+    with patch("lupaxa.zone_transfer.xfr._from_xfr", side_effect=dns.xfr.TransferError(dns.rcode.REFUSED)):
         attempt = transfer_zone("example.com", ENDPOINT)
     assert attempt.status == "refused"
     assert "REFUSED" in attempt.reason
 
 
 def test_transfer_timeout_is_error() -> None:
-    with patch(
-        "lupaxa.zone_transfer.xfr._from_xfr",
-        side_effect=TimeoutError("timed out"),
-    ):
+    with patch("lupaxa.zone_transfer.xfr._from_xfr", side_effect=TimeoutError("timed out")):
         attempt = transfer_zone("example.com", ENDPOINT)
     assert attempt.status == "error"
     assert attempt.reason == "timeout"

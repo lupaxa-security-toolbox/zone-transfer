@@ -26,49 +26,13 @@ def _positive_timeout(value: str) -> float:
 
 def build_parser() -> argparse.ArgumentParser:
     """Build the ``zone-transfer`` argument parser."""
-    parser = argparse.ArgumentParser(
-        description=(
-            "Test whether a domain's nameservers allow DNS zone transfer (AXFR). "
-            "Authorised use only."
-        ),
-    )
-    parser.add_argument(
-        "domains",
-        nargs="+",
-        help="Domain name(s) to test (for example example.com)",
-    )
-    parser.add_argument(
-        "--nameserver",
-        "-n",
-        action="append",
-        dest="nameservers",
-        metavar="HOST-OR-IP",
-        help="Nameserver to try (repeatable). If omitted, NS records are discovered",
-    )
-    parser.add_argument(
-        "--format",
-        "-f",
-        choices=("table", "json"),
-        default="table",
-        help="Stdout format (default: table)",
-    )
-    parser.add_argument(
-        "--fail-open",
-        action="store_true",
-        help="Exit 2 if any nameserver allowed AXFR",
-    )
-    parser.add_argument(
-        "--timeout",
-        type=_positive_timeout,
-        default=DEFAULT_TIMEOUT,
-        metavar="SECONDS",
-        help=f"DNS and AXFR timeout in seconds (default: {DEFAULT_TIMEOUT:g})",
-    )
-    parser.add_argument(
-        "--no-color",
-        action="store_true",
-        help="Disable colour in table output",
-    )
+    parser = argparse.ArgumentParser(description=("Test whether a domain's nameservers allow DNS zone transfer (AXFR). Authorised use only."))
+    parser.add_argument("domains", nargs="+", help="Domain name(s) to test (for example example.com)")
+    parser.add_argument("--nameserver", "-n", action="append", dest="nameservers", metavar="HOST-OR-IP", help="Nameserver to try (repeatable). If omitted, NS records are discovered")
+    parser.add_argument("--format", "-f", choices=("table", "json"), default="table", help="Stdout format (default: table)")
+    parser.add_argument("--fail-open", action="store_true", help="Exit 2 if any nameserver allowed AXFR")
+    parser.add_argument("--timeout", type=_positive_timeout, default=DEFAULT_TIMEOUT, metavar="SECONDS", help=f"DNS and AXFR timeout in seconds (default: {DEFAULT_TIMEOUT:g})")
+    parser.add_argument("--no-color", action="store_true", help="Disable colour in table output")
     parser.add_argument("--version", action="version", version=get_version())
     return parser
 
@@ -93,12 +57,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         try:
-            reports = inspect_many(
-                args.domains,
-                nameservers=args.nameservers,
-                timeout=args.timeout,
-                on_progress=on_progress,
-            )
+            reports = inspect_many(args.domains, nameservers=args.nameservers, timeout=args.timeout, on_progress=on_progress)
         except InvalidTargetError as exc:
             print(str(exc), file=sys.stderr)
             return 2
@@ -114,8 +73,6 @@ def main(argv: list[str] | None = None) -> int:
 
     if any(report.error or not report.attempts for report in reports):
         return 2
-    if args.fail_open and any(
-        attempt.status == "allowed" for report in reports for attempt in report.attempts
-    ):
+    if args.fail_open and any(attempt.status == "allowed" for report in reports for attempt in report.attempts):
         return 2
     return 0
